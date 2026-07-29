@@ -1,0 +1,113 @@
+-- [[ ปอร์เช่โหดๆ - Porsche Hub (Galaxy Stable Version) ]] --
+local Gui = game:GetService("CoreGui") or game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+if Gui:FindFirstChild("PorscheShort") then Gui.PorscheShort:Destroy() end
+
+local SG, loops, amts = Instance.new("ScreenGui"), {M=false, S=false, G=false}, {M=false, S=false, G=false}
+SG.Name, SG.Parent, SG.ResetOnSpawn = "PorscheShort", Gui, false
+
+-- ระบบลากหน้าต่างจำลองสำหรับมือถือ
+local function dragify(frame)
+	local dragging, dragInput, dragStart, startPos
+	frame.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true; dragStart = input.Position; startPos = frame.Position
+			input.Changed:Connect(function() if input.UserInputState == Enum.UserInputState.End then dragging = false end end)
+		end
+	end)
+	frame.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+	end)
+	game:GetService("UserInputService").InputChanged:Connect(function(input)
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+end
+
+-- หน้าต่างหลัก (ล็อคพิกัดกลางจอเริ่มต้น)
+local MF = Instance.new("Frame", SG)
+MF.Size, MF.Position, MF.BackgroundColor3, MF.Active = UDim2.new(0, 540, 0, 280), UDim2.new(0.5, -270, 0.5, -140), Color3.fromRGB(25, 15, 40), true
+dragify(MF)
+
+-- ปุ่มทรงกลมกาแล็คซี่ตอนย่อหน้าต่าง
+local BH = Instance.new("TextButton", SG)
+BH.Size, BH.Position, BH.BackgroundColor3, BH.Visible, BH.Text, BH.Active = UDim2.new(0, 75, 0, 75), UDim2.new(0.5, -37.5, 0.5, -37.5), Color3.fromRGB(15, 10, 30), false, "", true
+Instance.new("UICorner", BH).CornerRadius = UDim.new(1, 0)
+local BS = Instance.new("UIStroke", BH); BS.Color, BS.Thickness = Color3.fromRGB(140, 60, 255), 3
+dragify(BH)
+
+-- รูปภาพเนบิวลากาแล็คซี่อวกาศหมุนวน (Asset สากลแสดงผลได้ 100%)
+local GalaxyImage = Instance.new("ImageLabel", BH)
+GalaxyImage.Name = "GalaxyTexture"
+GalaxyImage.Size, GalaxyImage.BackgroundTransparency = UDim2.new(1, 0, 1, 0), 1
+GalaxyImage.Image = "rbxassetid://15622285141"
+GalaxyImage.ScaleType = Enum.ScaleType.Crop
+Instance.new("UICorner", GalaxyImage).CornerRadius = UDim.new(1, 0)
+
+-- ระบบแอนิเมชันหมุนวนดวงดาวกาแล็คซี่
+task.spawn(function()
+	local rot = 0
+	while task.wait(0.02) do
+		rot = (rot + 2) % 360
+		GalaxyImage.Rotation = rot
+	end
+end)
+
+-- แถบหัวข้อและปุ่มปิด X
+local Tl = Instance.new("TextLabel", MF)
+Tl.Size, Tl.BackgroundColor3, Tl.Font, Tl.Text, Tl.TextColor3, Tl.TextSize, Tl.TextXAlignment = UDim2.new(1, -45, 0, 40), Color3.fromRGB(15, 10, 30), "SourceSansBold", " 🌌 ปอร์เช่โหดๆ (Porsche Hub)", Color3.fromRGB(255, 255, 255), 18, "Left"
+
+local X = Instance.new("TextButton", MF)
+X.Size, X.Position, X.BackgroundColor3, X.Font, X.Text, X.TextColor3, X.TextSize = UDim2.new(0, 45, 0, 40), UDim2.new(1, -45, 0, 0), Color3.fromRGB(220, 60, 60), "SourceSansBold", "X", Color3.fromRGB(255, 255, 255), 18
+
+-- ระบบสลับหน้าจอเปิด-ปิด (รองรับระบบสัมผัสมือถือ)
+X.MouseButton1Click:Connect(function() MF.Visible, BH.Visible = false, true end)
+BH.MouseButton1Click:Connect(function() BH.Visible, MF.Visible = false, true end)
+
+-- ฟังก์ชันยิงรีโมทหลัก (ตั้งค่าคำว่า Magic พิมพ์ใหญ่ถูกต้อง)
+local RS = game:GetService("ReplicatedStorage")
+local remotes = {M = RS:WaitForChild("BuySeedRequest"), S = RS:WaitForChild("BuyBoosterRequest"), G = RS:WaitForChild("BuyBoosterRequest")}
+local items = {M = "Magic Mushroom Seed", S = "Speed Growth", G = "Growth Booster"}
+
+local function fire(key) remotes[key]:FireServer(unpack({items[key], 0})) end
+
+-- ฟังก์ชันสร้างคอมโพเนนต์ไอเทม 3 ฝั่ง
+local function makeCol(key, title, name, xPos, col)
+	local T = Instance.new("TextButton", MF); T.Size, T.Position, T.BackgroundColor3, T.Font, T.Text, T.TextColor3, T.TextSize = UDim2.new(0, 162, 0, 30), UDim2.new(xPos, 0, 0, 50), col, "SourceSansBold", title, Color3.fromRGB(255,255,255), 12
+	local B1 = Instance.new("TextButton", MF); B1.Size, B1.Position, B1.BackgroundColor3, B1.Font, B1.Text, B1.TextColor3, B1.TextSize = UDim2.new(0, 162, 0, 35), UDim2.new(xPos, 0, 0, 90), Color3.fromRGB(55, 45, 80), "SourceSansBold", "เสก "..name.." 1 ครั้ง", Color3.fromRGB(255,255,255), 12
+	local BL = Instance.new("TextButton", MF); BL.Size, BL.Position, BL.BackgroundColor3, BL.Font, BL.Text, BL.TextColor3, BL.TextSize = UDim2.new(0, 162, 0, 35), UDim2.new(xPos, 0, 0, 135), Color3.fromRGB(150, 50, 50), "SourceSansBold", "วนซ้ำ: ปิด", Color3.fromRGB(255,255,255), 12
+	local IN = Instance.new("TextBox", MF); IN.Size, IN.Position, IN.BackgroundColor3, IN.Font, IN.PlaceholderText, IN.Text, IN.TextColor3, IN.TextSize = UDim2.new(0, 162, 0, 25), UDim2.new(xPos, 0, 0, 180), Color3.fromRGB(255,255,255), "SourceSans", "ระบุจำนวน...", "", Color3.fromRGB(0,0,0), 12
+	local BA = Instance.new("TextButton", MF); BA.Size, BA.Position, BA.BackgroundColor3, BA.Font, BA.Text, BA.TextColor3, BA.TextSize = UDim2.new(0, 162, 0, 35), UDim2.new(xPos, 0, 0, 215), Color3.fromRGB(55, 45, 80), "SourceSansBold", "เสกตามจำนวน", Color3.fromRGB(255,255,255), 12
+
+	B1.MouseButton1Click:Connect(function() fire(key) end)
+	
+	BL.MouseButton1Click:Connect(function()
+		loops[key] = not loops[key]
+		BL.BackgroundColor3 = loops[key] and Color3.fromRGB(50, 150, 50) or Color3.fromRGB(150, 50, 50)
+		BL.Text = loops[key] and "วนซ้ำ: เปิด" or "วนซ้ำ: ปิด"
+		if loops[key] then task.spawn(function() while loops[key] do fire(key) task.wait(0.3) end end) end
+	end)
+
+	BA.MouseButton1Click:Connect(function()
+		if amts[key] then amts[key] = false return end
+		local n = tonumber(IN.Text)
+		if n and n > 0 then
+			amts[key] = true
+			BA.BackgroundColor3, BA.Text = Color3.fromRGB(200, 50, 50), "🛑 หยุดเสก!"
+			task.spawn(function()
+				for i = 1, n do
+					if not amts[key] then break end
+					fire(key) task.wait(0.05)
+				end
+				amts[key] = false
+				BA.BackgroundColor3, BA.Text = Color3.fromRGB(55, 45, 80), "เสกตามจำนวน"
+			end)
+		else IN.Text, IN.PlaceholderText = "", "ใส่เลข!" end
+	end)
+end
+
+-- รันคำสั่งสร้าง 3 คอลัมน์ [เสกเห็ด, Speed Growth, Growth Booster]
+makeCol("M", "🍄 [ เสกเห็ด ]", "เห็ด", 0.02, Color3.fromRGB(40, 30, 60))
+makeCol("S", "⚡ [ Speed Growth ]", "Speed", 0.35, Color3.fromRGB(30, 50, 70))
+makeCol("G", "🌱 [ Growth Booster ]", "Growth", 0.68, Color3.fromRGB(30, 60, 45))
